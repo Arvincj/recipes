@@ -6,7 +6,7 @@
 
 Needs: pip install playwright pillow, and a Chromium (playwright install chromium).
 """
-import html, http.server, io, json, pathlib, sys, threading
+import hashlib, html, http.server, io, json, pathlib, sys, threading
 from functools import partial
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -25,11 +25,12 @@ PAGE = '''<!doctype html>
 <meta property="og:type" content="article">
 {og}<meta name="theme-color" content="{cover}">
 <link rel="icon" href="../engine/icon.svg">
-<link rel="stylesheet" href="../engine/style.css">
+<link rel="stylesheet" href="{css}">
 <style>:root {{ --bg: {cover}; --text: {text}; }}</style>
 </head>
 <body>
 <noscript>برای دیدن این دستور، جاوااسکریپت مرورگر باید روشن باشه.</noscript>
+<script type="importmap">{imports}</script>
 <script type="module">
 import recipe from './recipe.js';
 import {{ play }} from '../engine/player.js';
@@ -38,6 +39,11 @@ play(recipe, '{id}');
 </body>
 </html>
 '''
+
+
+def versioned(folder, path):
+    """Add a content hash, so a browser never mixes a cached old file with new ones."""
+    return f'{path}?v={hashlib.sha256((folder / path).read_bytes()).hexdigest()[:10]}'
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -79,7 +85,8 @@ def main():
             og.paste(im.resize((630, 630)), (285, 0))
             og.save(d / 'og.jpg', quality=88)
             tag = f'<meta property="og:image" content="https://{SITE}/{i}/og.jpg">\n' if SITE else ''
-            (d / 'index.html').write_text(PAGE.format(id=i, title=html.escape(m['title']), desc=html.escape(m['tagline']), og=tag, **{k: m['palette'][k] for k in ('cover', 'text')}))
+            (d / 'index.html').write_text(PAGE.format(id=i, title=html.escape(m['title']), desc=html.escape(m['tagline']), og=tag, css=versioned(d, '../engine/style.css'),
+                imports=json.dumps({'imports': {f: versioned(d, f) for f in ('./recipe.js', '../engine/player.js', '../engine/kit.js')}}), **{k: m['palette'][k] for k in ('cover', 'text')}))
             out.append(m)
         out.sort(key=lambda m: (m['added'], m['id']), reverse=True)
         (ROOT / 'recipes.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
