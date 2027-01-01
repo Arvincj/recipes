@@ -367,6 +367,92 @@ export function createKit(c) {
       ellipse(0, 0, 14, 14, ES);
     });
   }
+  // Word on a pill, centred on x,y; canvas text uses the page font
+  function label(x, y, text, size = 44, bg = '#FFFFFF', fg = ES) {
+    c.save();
+    c.font = `800 ${size}px Vazirmatn, Tahoma, sans-serif`;
+    c.direction = 'rtl';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const w = c.measureText(text).width + size;
+    rect(x - w / 2, y - size * 0.85, w, size * 1.7, size * 0.85, bg);
+    c.fillStyle = fg;
+    c.fillText(text, x, y + size * 0.06);
+    c.restore();
+  }
+  // Chef's knife lying flat: cutting edge along y 0 from x -440 to 0, handle to the right
+  function knife(x, y, r = 0, s = 1) {
+    at(x, y, r, s, () => {
+      c.fillStyle = '#DDE5E6';
+      c.beginPath();
+      c.moveTo(-440, 0);
+      c.quadraticCurveTo(-330, -92, -180, -96);
+      c.lineTo(10, -96);
+      c.lineTo(10, 0);
+      c.fill();
+      poly([[-440, 0], [-395, -30], [10, -30], [10, 0]], '#F7FAFA');
+      rect(4, -100, 26, 92, 6, '#8F9DA0');
+      rect(24, -96, 230, 62, [8, 26, 30, 12], '#2B2326');
+      for (const k of [70, 130, 190]) ellipse(k, -65, 8, 8, '#AEBBBD');
+    });
+  }
+  // Cow facing left, feet on y 1470. cuts: { neck, shoulder, round, sirloin, fillet }, each 0–1 lights that part up
+  function cow(cuts = {}, lit = '#E4473C', body = '#F3E6D3', dark = '#B99F84') {
+    const path = () => {
+      c.beginPath();
+      c.moveTo(262, 850);
+      c.bezierCurveTo(330, 800, 420, 842, 520, 846);
+      c.bezierCurveTo(640, 852, 760, 826, 860, 842);
+      c.bezierCurveTo(930, 856, 946, 930, 940, 1040);
+      c.bezierCurveTo(936, 1120, 905, 1180, 912, 1260);
+      c.lineTo(905, 1462);
+      c.lineTo(838, 1462);
+      c.lineTo(828, 1290);
+      c.bezierCurveTo(815, 1230, 780, 1200, 740, 1190);
+      c.bezierCurveTo(660, 1222, 570, 1222, 492, 1200);
+      c.lineTo(476, 1462);
+      c.lineTo(410, 1462);
+      c.lineTo(398, 1230);
+      c.bezierCurveTo(350, 1200, 320, 1150, 306, 1085);
+      c.bezierCurveTo(290, 1040, 260, 1020, 236, 990);
+      c.closePath();
+    };
+    ellipse(560, 1472, 420, 20, '#0003');
+    line([[934, 880], [978, 960], [972, 1120]], 15, dark);
+    ellipse(970, 1140, 17, 36, dark);
+    for (const x of [512, 770]) poly([[x, 1150], [x + 76, 1150], [x + 62, 1462], [x + 6, 1462]], dark);
+    c.fillStyle = body;
+    path();
+    c.fill();
+    c.save();
+    path();
+    c.clip();
+    const parts = {
+      neck: [[200, 780], [372, 780], [392, 960], [352, 1120], [290, 1120], [200, 1000]],
+      shoulder: [[372, 780], [528, 780], [536, 1225], [380, 1225], [352, 1120], [392, 960]],
+      sirloin: [[626, 780], [806, 780], [792, 958], [626, 958]],
+      fillet: [[606, 976], [792, 966], [786, 1030], [690, 1046], [606, 1004]],
+      round: [[806, 780], [960, 780], [960, 1240], [822, 1250], [786, 1180], [786, 1030]],
+    };
+    for (const [k, p] of Object.entries(parts)) {
+      if (cuts[k] > 0) alpha(cuts[k], () => poly(p, lit));
+      c.setLineDash([16, 14]);
+      if (k in cuts) line([...p, p[0]], 6, cuts[k] > 0.5 ? '#fff' : dark);
+      c.setLineDash([]);
+    }
+    c.restore();
+    for (const x of [410, 838]) rect(x, 1440, 68, 32, 6, '#4A3A33');
+    // head
+    at(214, 905, 0.42, 1, () => {
+      poly([[38, -66], [60, -128], [76, -60]], '#D9C9A8');
+      ellipse(92, -34, 50, 21, dark, -0.35);
+      rect(-62, -76, 128, 200, [54, 60, 50, 50], body);
+      rect(-64, 66, 126, 72, 34, '#E2A99B');
+      ellipse(-34, 98, 8, 11, '#7A4A42');
+      ellipse(10, 104, 8, 11, '#7A4A42');
+      ellipse(-22, -6, 10, 13, ES);
+    });
+  }
   return {
     c,
     ...mathKit,
@@ -393,5 +479,8 @@ export function createKit(c) {
     measuringCup,
     fridge,
     clock,
+    label,
+    knife,
+    cow,
   };
 }

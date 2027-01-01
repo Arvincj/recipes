@@ -55,7 +55,8 @@ export function play(recipe, id) {
   ];
   const steps = art.steps.length;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const { base, step: sStep, min, max } = recipe.servings;
+  const scaled = !!recipe.servings; // recipes without amounts have no servings
+  const { base, step: sStep, min, max } = recipe.servings || { base: 1, step: 1, min: 1, max: 1 };
   let servings = clamp(+store.get(id + ':servings') || base, min, max);
   let at = 0,
     start = 0,
@@ -153,7 +154,7 @@ export function play(recipe, id) {
       onclick: change(sStep),
     });
     list.replaceChildren(
-      h('div', { className: 'serv' }, plus, h('span', { textContent: `${fa(servings)} نفر`, 'aria-live': 'polite' }), minus),
+      ...(scaled ? [h('div', { className: 'serv' }, plus, h('span', { textContent: `${fa(servings)} نفر`, 'aria-live': 'polite' }), minus)] : []),
       ul,
     );
     if (recipe.warning) list.append(h('p', { className: 'warn', textContent: recipe.warning }));
@@ -162,7 +163,7 @@ export function play(recipe, id) {
         'div',
         {},
         h('h2', { textContent: 'متن کامل دستور' }),
-        h('h3', { textContent: `مواد لازم برای ${fa(servings)} نفر` }),
+        h('h3', { textContent: scaled ? `مواد لازم برای ${fa(servings)} نفر` : 'مواد لازم' }),
         h('ul', {}, ...recipe.ingredients.map((g) => h('li', { textContent: `${g.name}: ${amount(g)}` }))),
         h('h3', { textContent: 'طرز تهیه' }),
         h('ol', {}, ...art.steps.map((s) => h('li', { textContent: `${s.title}. ${fill(s.text)}` }))),
@@ -213,7 +214,7 @@ export function play(recipe, id) {
         h('p', { textContent: recipe.tagline }),
         h('p', {
           className: 'facts',
-          textContent: [`${fa(steps)} مرحله`, `برای ${fa(servings)} نفر`, recipe.waitText].filter(Boolean).join('، '),
+          textContent: [`${fa(steps)} مرحله`, scaled && `برای ${fa(servings)} نفر`, recipe.waitText].filter(Boolean).join('، '),
         }),
       );
     if (v.kind === 'list') words.replaceChildren(h('h2', { textContent: 'مواد لازم' }));
