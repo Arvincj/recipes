@@ -829,21 +829,21 @@ export default {
         },
         {
           title: 'ژلاتین رو اضافه کن',
-          text: 'باریک بریز تو مواد و هم‌زمان با همزن بزن',
+          text: 'باریک بریز و هم‌زمان با لیسک آروم مخلوط کن',
           duration: 6,
           draw(t) {
             const p = seg(t, 0.7, 3.8), m = smooth(seg(t, 3.6, 5.6)), y = 1120;
-            const x = 400 + Math.sin(t * 2) * 45;
+            const k = t * 2.6, x = 460 + Math.cos(k) * 110;
             bowl(() => {
-              handMixer(x, lerp(1180, 1320, easeOut(seg(t, 0, 0.5))), t);
+              spatula(x, lerp(900, 1235 + Math.sin(k) * 35, easeOut(seg(t, 0, 0.5))), Math.cos(k) * 0.14 - 0.06);
               if (p > 0 && p < 1) stream(770, 792, y + 6, 12, '#FFC95C', t);
-              liquid(y, IV, t, 9, 0.35);
+              liquid(y, IV, t * 0.5, 7, 0.35);
               for (let i = 0; i < 6; i++)
                 alpha(seg(t, 1, 1.8) * (1 - m), () =>
-                  arc(x + 120, 1265, 90 + i * 45, 22 + i * 15, t * 4 + i * 0.9, t * 4 + i * 0.9 + 1.5, 11, '#FFCF6E'),
+                  arc(520, 1265, 90 + i * 45, 22 + i * 15, k + i * 0.9, k + i * 0.9 + 1.5, 11, '#FFCF6E'),
                 );
               alpha(m, () => {
-                for (let i = 0; i < 3; i++) arc(x, 1230 + i * 20, 130 + i * 70, 20 + i * 16, t * 3 + i, t * 3 + i + 2.4, 8, '#EEDDB2');
+                for (let i = 0; i < 3; i++) arc(520, 1240 + i * 20, 130 + i * 70, 20 + i * 16, k + i, k + i + 2.4, 8, '#EEDDB2');
               });
             });
             const o = seg(t, 3.8, 4.2);
