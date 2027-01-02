@@ -86,7 +86,7 @@ def main():
             og.save(d / 'og.jpg', quality=88)
             tag = f'<meta property="og:image" content="https://{SITE}/{i}/og.jpg">\n' if SITE else ''
             (d / 'index.html').write_text(PAGE.format(id=i, title=html.escape(m['title']), desc=html.escape(m['tagline']), og=tag, css=versioned(d, '../engine/style.css'),
-                imports=json.dumps({'imports': {f: versioned(d, f) for f in ('./recipe.js', '../engine/player.js', '../engine/kit.js')}}), **{k: m['palette'][k] for k in ('cover', 'text')}))
+                imports=json.dumps({'imports': {f: versioned(d, f) for f in ['./recipe.js'] + sorted(f'../engine/{x.name}' for x in (ROOT / 'engine').glob('*.js') if x.name != 'home.js')}}), **{k: m['palette'][k] for k in ('cover', 'text')}))
             out.append(m)
         out.sort(key=lambda m: (m['added'], m['id']), reverse=True)
         (ROOT / 'recipes.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')

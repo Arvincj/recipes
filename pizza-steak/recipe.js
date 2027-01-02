@@ -1,12 +1,10 @@
 // Sliced steak pizza: a memory aid for the right cut and the tricks that keep it tender.
+import { CHEESE_AND_VEG, createPizza } from '../engine/pizza.js';
 const INK = '#211C22',
   STEEL = '#CBD5DB',
   STEEL2 = '#93A3AE',
   RAW = '#C23E44',
   SEAR = '#8C5334',
-  CRUST = '#E0A150',
-  DOUGH = '#F4DFB4',
-  SAUCE = '#FFF4DA',
   WOOD = '#C98F57',
   WOOD2 = '#A06A38';
 export default {
@@ -16,22 +14,21 @@ export default {
   added: '2027-01-01',
   waitText: '۳۰ دقیقه فریزر، ۲ ساعت مرینیت',
   palette: { cover: '#22252E', bg: '#4A5163', list: '#5B2130', text: '#FFF7EC', accent: '#FF9F6B', onAccent: '#211C22' },
+  servings: { base: 1, step: 1, min: 1, max: 4, unit: 'پیتزای ۳۰ سانتی' },
   ingredients: [
-    { id: 'beef', name: 'گوشت گوساله', note: 'فیله یا راسته' },
-    { id: 'oil', name: 'روغن زیتون', note: 'برای مرینیت' },
-    { id: 'soy', name: 'سس سویا', note: 'برای مرینیت' },
-    { id: 'mustard', name: 'سس خردل', note: 'کمی' },
+    { id: 'beef', name: 'گوشت (Rumpsteak)', amount: 200, unit: 'گرم' },
+    { id: 'oil', name: 'روغن زیتون', amount: 1, unit: 'قاشق غذاخوری' },
+    { id: 'soy', name: 'سس سویا', amount: 1, unit: 'قاشق غذاخوری' },
+    { id: 'mustard', name: 'سس خردل', amount: 1, unit: 'قاشق چای‌خوری' },
     { id: 'pepper', name: 'فلفل سیاه', note: 'کمی' },
-    { id: 'dough', name: 'خمیر پیتزا', note: 'خام' },
-    { id: 'sauce', name: 'سس', note: 'سیر یا دیپ چدار' },
-    { id: 'garlic', name: 'سیر', note: 'له‌شده' },
-    { id: 'mushroom', name: 'قارچ', note: 'ورقه‌ای' },
-    { id: 'cheese', name: 'موتزارلا', note: 'یا کمی بلوچیز' },
+    { id: 'garlic', name: 'سیر', amount: 1, unit: 'حبه' },
+    ...CHEESE_AND_VEG,
   ],
   warning: 'گوشت رو موقع خوابوندن تو مرینیت بذار یخچال بمونه.',
   done: { title: 'نوش جان!', text: 'یادت بمونه: فیله، برش نازک، تفت کوتاه' },
   art(kit) {
     const { c, clamp, seg, easeOut, easeIn, smooth, lerp, back, mix, rand, ellipse, rect, at, alpha, line, poly, bowl, liquid, whisk, stream, clock, label, knife, cow } = kit;
+    const P = createPizza(kit);
     const PI = Math.PI;
     const clip = (path, fn) => {
       c.save();
@@ -75,111 +72,15 @@ export default {
         });
       });
     }
-    function mushroom(x, y, s, r, cook = 0) {
-      const f = mix('#F6EBDC', '#DDB987', cook), d = mix('#CDB79E', '#94653C', cook);
-      at(x, y, r, s, () => {
-        const shape = (g) => {
-          c.beginPath();
-          c.moveTo(-15 - g, 46 + g);
-          c.lineTo(-13 - g, 4 + g);
-          c.bezierCurveTo(-62 - g, 14 + g, -60 - g, -50 - g, 0, -50 - g);
-          c.bezierCurveTo(60 + g, -50 - g, 62 + g, 14 + g, 13 + g, 4 + g);
-          c.lineTo(15 + g, 46 + g);
-          c.closePath();
-          c.fill();
-        };
-        c.fillStyle = d;
-        shape(5);
-        c.fillStyle = f;
-        shape(0);
-        curve(-36, -6, -22, -20, -12, -8, 6, d);
-        curve(36, -6, 22, -20, 12, -8, 6, d);
-      });
-    }
-    function shred(x, y, len, r, w, f) {
-      at(x, y, r, 1, () => curve(-len / 2, 0, 0, -6, len / 2, 0, w, f));
-    }
 
     // ---- pizza straight from above
-    const spot = (i, n, k) => {
-      const a = i * 2.4 + k, r = 0.74 * Math.sqrt((i + 0.45) / n);
+    const SPOTS = Array.from({ length: 14 }, (_, i) => {
+      const a = i * 2.4 + 0.3, r = 0.74 * Math.sqrt((i + 0.45) / 14);
       return [Math.cos(a) * r, Math.sin(a) * r];
-    };
-    const MEAT = Array.from({ length: 15 }, (_, i) => spot(i, 15, 0.3)),
-      MUSH = Array.from({ length: 11 }, (_, i) => spot(i, 11, 1.7));
-    // layers are times 0–1 so they can land one by one
-    function pizza(cx, cy, R, o) {
-      const { sauce = 0, meat = 0, mush = 0, cheese = 0, melt = 0, brown = 0, t = 0, garlic = 0 } = o;
-      ellipse(cx + 8, cy + 16, R * 1.02, R * 1.02, '#0000003a');
-      ellipse(cx, cy, R, R, mix('#DCC18D', '#A8642A', brown));
-      ellipse(cx, cy - 3, R * 0.985, R * 0.985, mix(DOUGH, CRUST, brown));
-      for (let i = 0; i < 30; i++) alpha(brown * 0.55, () => {
-        const a = i * 0.2094 + rand(i) * 0.12;
-        ellipse(cx + Math.cos(a) * R * 0.935, cy + Math.sin(a) * R * 0.935, R * 0.045, R * 0.03, '#AE662B', a + 1.57);
-      });
-      ellipse(cx, cy, R * 0.87, R * 0.87, mix('#E9D0A0', '#D99B4F', brown));
-      if (sauce > 0) {
-        clip(
-          () => c.ellipse(cx, cy, R * 0.86, R * 0.86, 0, 0, 7),
-          () => {
-            c.strokeStyle = SAUCE;
-            c.lineWidth = R * 0.23;
-            c.lineCap = 'round';
-            c.beginPath();
-            for (let k = 0; k <= 160 * sauce; k++) {
-              const u = k / 160, a = u * PI * 2 * 4.6;
-              c.lineTo(cx + Math.cos(a) * R * 0.8 * Math.min(1, u * 1.13), cy + Math.sin(a) * R * 0.8 * Math.min(1, u * 1.13));
-            }
-            c.stroke();
-          },
-        );
-        for (let i = 0; i < 34; i++) {
-          const q = easeIn(seg(garlic, rand(i) * 0.6, rand(i) * 0.6 + 0.4)), [x, y] = spot(i, 34, 4);
-          if (q > 0) at(cx + x * R * 1.05, cy + y * R * 1.05 - (1 - q) * 260, rand(i) * 3, 1, () => rect(-R * 0.022, -R * 0.014, R * 0.044, R * 0.028, 4, '#E5C98A'));
-        }
-      }
-      const land = (arr, p, fn) => arr.forEach(([x, y], i) => {
-        const s = (i / arr.length) * 0.7, q = easeIn(seg(p, s, s + 0.3));
-        if (q > 0) alpha(Math.min(1, q * 2), () => fn(cx + x * R, cy + y * R - (1 - q) * 240, i, lerp(1.35, 1, q)));
-      });
-      land(MEAT, meat, (x, y, i, s) => piece(x, y, (s * R) / 470, rand(i + 3) * 3, 1, i * 5));
-      land(MUSH, mush, (x, y, i, s) => mushroom(x, y, (s * R) / 520, rand(i + 8) * 6, brown * 0.8));
-      if (cheese > 0) {
-        if (melt < 1) alpha(1 - seg(melt, 0.3, 1), () => {
-          for (let i = 0; i < 300; i++) {
-            const s = rand(i + 31) * 0.75, q = easeIn(seg(cheese, s, s + 0.25));
-            if (!q) continue;
-            const a = i * 2.4, r = 0.83 * Math.sqrt((i + 0.5) / 300);
-            shred(cx + Math.cos(a) * r * R, cy + Math.sin(a) * r * R - (1 - q) * 300, R * 0.125, rand(i) * 3.1, R * 0.021, i % 3 ? '#FFFBEC' : '#FFEFC4');
-          }
-        });
-        if (melt > 0) clip(
-          () => c.ellipse(cx, cy, R * 0.87, R * 0.87, 0, 0, 7),
-          () => {
-            // blankets of melted cheese; meat and mushrooms show through the gaps
-            alpha(seg(melt, 0.1, 0.9) * 0.97, () => {
-              for (let i = 0; i < 32; i++) {
-                const [x, y] = spot(i, 32, 0.9);
-                const wob = Math.sin(t * 2 + i) * 0.004;
-                ellipse(cx + x * R * 1.1, cy + y * R * 1.1, R * (0.085 + rand(i) * 0.05 + wob), R * (0.07 + rand(i + 4) * 0.045 - wob), i % 3 ? '#FFEBB0' : '#FFF4D2', rand(i) * 3);
-              }
-              for (let i = 0; i < 46; i++) {
-                const a = i * 0.1366, r = 0.82 + rand(i) * 0.03;
-                ellipse(cx + Math.cos(a) * r * R, cy + Math.sin(a) * r * R, R * 0.075, R * 0.045, '#FFE7A6', a + 1.57);
-              }
-            });
-            // mushrooms show on top once the cheese has sunk in
-            alpha(seg(melt, 0.4, 1), () => MUSH.forEach(([x, y], i) => mushroom(cx + x * R, cy + y * R, R / 520, rand(i + 8) * 6, brown * 0.8)));
-            for (let i = 0; i < 30; i++) {
-              const [x, y] = spot(i, 30, 2.2);
-              alpha(brown * 0.75, () => ellipse(cx + x * R * 1.08, cy + y * R * 1.08, R * (0.02 + rand(i) * 0.03), R * (0.016 + rand(i + 2) * 0.018), '#D58A35', rand(i) * 3));
-              const q = (t * 0.7 + rand(i + 50)) % 1;
-              alpha(melt * (1 - q) * 0.8, () => arc(cx + x * R, cy + y * R, R * 0.03 * q, R * 0.03 * q, 0, 7, 4, '#FFFBEC'));
-            }
-          },
-        );
-      }
-    }
+    });
+    const drawMeat = (R, p, land) => land(SPOTS, p, 21, (x, y, s, i) => piece(x, y, s, rand(i + 3) * 3, 1, i * 5));
+    const FULL = { garlic: 1, under: 1, meat: 1, mush: 1, veg: 1, slices: 1, cheddar: 1, drawMeat };
+    const pizza = P.pizza;
     function peel() {
       rect(470, 1420, 140, 200, 30, WOOD2);
       ellipse(540, 1095, 484, 484, '#0003');
@@ -190,7 +91,7 @@ export default {
       ellipse(540, 1096, 486, 486, '#0004');
       ellipse(540, 1086, 484, 484, '#3A404E');
       ellipse(540, 1086, 462, 462, '#454C5C');
-      const cx = 560, cy = 1060, R = 400, o = { sauce: 1, garlic: 1, meat: 1, mush: 1, cheese: 1, melt: 1, brown: 1 };
+      const cx = 560, cy = 1060, R = 400, o = { ...FULL, melt: 1, brown: 1 };
       const a0 = 1.72, a1 = a0 + PI / 3, m = (a0 + a1) / 2, d = pull * 62;
       const path = () => {
         c.moveTo(cx, cy);
@@ -218,6 +119,26 @@ export default {
       clip(path, () => pizza(cx, cy, R, o));
       cuts([a0, a1]);
       c.restore();
+    }
+    function pan(X, Y, R) {
+      at(X, Y, -0.7, 1, () => rect(R - 20, -38, 210, 76, 36, '#15161A'));
+      ellipse(X + 8, Y + 18, R, R, '#0003');
+      ellipse(X, Y, R, R, '#8B94A3');
+      ellipse(X, Y, R - 16, R - 16, '#1C1D22');
+      ellipse(X, Y, R - 52, R - 52, '#2A2B32');
+      alpha(0.5, () => arc(X, Y, R - 34, R - 34, 3.4, 4.5, 8, '#AEB6C2'));
+    }
+    function rack(t, g) {
+      clip(
+        () => c.roundRect(40, 590, 1000, 990, 60),
+        () => {
+          rect(40, 590, 1000, 990, 0, mix('#2A1D1D', '#6B2A14', g));
+          for (let i = 0; i < 6; i++) alpha(g * (0.1 + 0.02 * Math.sin(t * 3 + i)), () => ellipse(540, 1085, 460 + i * 34, 460 + i * 34, '#FF8A2E'));
+          for (let i = 0; i < 14; i++) rect(40, 612 + i * 74, 1000, 9, 4, '#A9A3A3');
+          rect(150, 590, 12, 990, 4, '#C5BFBE');
+          rect(918, 590, 12, 990, 4, '#C5BFBE');
+        },
+      );
     }
     function bottle(x, y, r, glass, tag, cap) {
       // lip at 0,0
@@ -254,26 +175,11 @@ export default {
       pepper: () => {
         for (let i = 0; i < 14; i++) ellipse(Math.cos(i * 2.4) * 9 * Math.sqrt(i), 4 + Math.sin(i * 2.4) * 8 * Math.sqrt(i), 8, 8, i % 3 ? '#1D191C' : '#83726A');
       },
-      dough: () => {
-        ellipse(0, 14, 48, 28, '#D9BE8C');
-        ellipse(0, 4, 46, 30, DOUGH);
-        ellipse(-14, -6, 14, 7, '#fff8', -0.3);
-      },
-      sauce: () => {
-        poly([[-44, -6], [44, -6], [28, 38], [-28, 38]], '#8FB6CF');
-        ellipse(0, -6, 44, 15, '#fff');
-        ellipse(0, -5, 37, 11, '#FFE9AE');
-      },
+      ...P.icons,
       garlic: () => {
         for (const k of [-20, 20, 0]) ellipse(k, 12, 22, 30, k ? '#E9DCCB' : '#FFF8EC', k * 0.008);
         poly([[-12, -12], [12, -12], [5, -44], [-5, -44]], '#E9DCCB');
         curve(0, -8, -7, 12, 0, 38, 3, '#C9AFC0');
-      },
-      mushroom: () => mushroom(0, 2, 0.85, 0),
-      cheese: () => {
-        ellipse(-14, 8, 32, 30, '#FFFDF5');
-        ellipse(22, 14, 24, 22, '#F1E8D4');
-        ellipse(-24, -2, 9, 6, '#fff', -0.5);
       },
     };
 
@@ -289,25 +195,28 @@ export default {
       steps: [
         {
           title: 'گوشت درست رو بخر',
-          text: 'فیله‌ی گوساله نرم‌ترینه؛ راسته خوش‌طعم‌تره',
+          text: 'فیله نرم‌ترینه، راسته خوش‌طعم‌تر؛ این اسم‌ها رو بسته‌ست',
           duration: 6,
           draw(t) {
             const a = seg(t, 0.5, 1), b = seg(t, 1.9, 2.4), d = seg(t, 3.1, 3.6);
             cow({ fillet: a, sirloin: b * 0.62, round: d * 0.3 }, '#E4373F', '#EFE3D6', '#AE9786');
-            const tag = (k, x, y, tx, ty, s, size, bg) => alpha(k, () => {
+            const tag = (k, x, y, tx, ty, s, de, size, bg) => alpha(k, () => {
               line([[x, y], [tx, ty]], 7, INK);
               ellipse(tx, ty, 11, 11, INK);
-              at(x, y, 0, back(k), () => label(0, 0, s, size, bg, INK));
+              at(x, y, 0, back(k), () => {
+                label(0, -size * 0.87, s, size, bg, INK);
+                label(0, size * 0.87, de, size * 0.86, INK, '#FFF7EC');
+              });
             });
-            tag(a, 625, 1330, 690, 1010, '۱. فیله', 64, '#FF9F6B');
-            tag(b, 590, 725, 712, 890, '۲. راسته', 52, '#FFF7EC');
-            tag(d, 880, 725, 875, 930, 'ران', 40, '#C9C4C6');
-            alpha(d, () => label(540, 1535, 'ران فقط اگه خوب بکوبیش', 46, '#00000000', '#FFF7EC'));
+            tag(a, 645, 1300, 690, 1010, '۱. فیله', 'Rinderfilet', 50, '#FF9F6B');
+            tag(b, 560, 690, 712, 890, '۲. راسته', 'Rumpsteak / Roastbeef', 46, '#FFF7EC');
+            tag(d, 915, 690, 880, 930, 'ران', 'Oberschale', 38, '#C9C4C6');
+            alpha(d, () => label(540, 1535, 'ارزون‌تر: Hüftsteak؛ ران رو خوب بکوب', 44, '#00000000', '#FFF7EC'));
           },
         },
         {
           title: 'بذار فریزر تا نیم‌بند بشه',
-          text: '۳۰ دقیقه، تا سفت بشه و راحت نازک ببُره',
+          text: '{beef} گوشت، ۳۰ دقیقه تا راحت نازک ببُره',
           duration: 6,
           timer: 30,
           draw(t) {
@@ -444,7 +353,7 @@ export default {
         },
         {
           title: 'مرینیت رو قاطی کن',
-          text: 'روغن زیتون، سس سویا، فلفل و کمی خردل',
+          text: '{oil} روغن زیتون، {soy} سس سویا، {mustard} خردل و فلفل',
           duration: 7,
           draw(t) {
             const o = seg(t, 0.6, 1.5), s = seg(t, 2, 2.8), m = seg(t, 3.2, 3.5), w = smooth(seg(t, 4.5, 6)), on = easeOut(seg(t, 4.1, 4.5));
@@ -532,19 +441,12 @@ export default {
         },
         {
           title: 'تو تابه‌ی داغ شوکش بده',
-          text: 'هر طرف ۳۰ ثانیه، فقط تا رنگش عوض بشه',
+          text: 'دو نوبت، هر طرف ۳۰ ثانیه؛ فقط تا رنگش عوض بشه',
           duration: 8,
           table: false,
           draw(t) {
             const X = 500, Y = 1150, R = 400;
-            at(X, Y, -0.7, 1, () => {
-              rect(R - 20, -38, 210, 76, 36, '#15161A');
-            });
-            ellipse(X + 8, Y + 18, R, R, '#0003');
-            ellipse(X, Y, R, R, '#8B94A3');
-            ellipse(X, Y, R - 16, R - 16, '#1C1D22');
-            ellipse(X, Y, R - 52, R - 52, '#2A2B32');
-            alpha(0.5, () => arc(X, Y, R - 34, R - 34, 3.4, 4.5, 8, '#AEB6C2'));
+            pan(X, Y, R);
             const S1 = [1.1, 3.4], F = 3.6, S2 = [4.3, 6.6];
             for (let i = 0; i < 9; i++) {
               const a = i * 2.4 + 0.5, r = i ? 250 * Math.sqrt((i + 0.4) / 9) + 20 : 0;
@@ -582,55 +484,111 @@ export default {
           },
         },
         {
-          title: 'سس رو پهن کن، سیر بریز',
-          text: 'سس سیر یا دیپ چدار، با سیر له‌شده',
+          title: 'موتزارلای توپی رو خشک کن',
+          text: '{ball}، ورقه‌های نیم‌سانتی؛ ۱۵ تا ۳۰ دقیقه لای دستمال',
+          duration: 7,
+          timer: 15,
+          table: false,
+          draw(t) {
+            // from above: slices on kitchen paper, a second sheet pressed on top
+            rect(66, 640, 948, 912, 46, '#0000002e');
+            rect(66, 626, 948, 912, 46, WOOD);
+            P.paper(540, 1085, 820, 790, -0.02);
+            const spot = Array.from({ length: 8 }, (_, i) => [i < 3 ? 290 + i * 250 : i < 5 ? 415 + (i - 3) * 250 : 290 + (i - 5) * 250, i < 3 ? 850 : i < 5 ? 1085 : 1320]);
+            const down = smooth(seg(t, 2, 2.8)), press = smooth(seg(t, 2.9, 3.4)), up = smooth(seg(t, 5, 5.9)), wet = smooth(seg(t, 2.9, 4.8));
+            spot.forEach(([x, y], i) => {
+              const q = easeIn(seg(t, 0.2 + i * 0.17, 0.55 + i * 0.17));
+              if (!q) return;
+              alpha(wet * 0.55, () => ellipse(x + 6, y + 8, 128, 122, '#A9D8EC'));
+              alpha(Math.min(1, q * 2), () => P.mozzSlice(x, y - (1 - q) * 240, 2.05 * lerp(1.3, 1, q), i));
+            });
+            const o = down * (1 - up);
+            alpha(o, () => at(0, lerp(-170, 0, down) - up * 240, 0, 1, () => {
+              P.paper(540, 1085, 800, 770, 0.025);
+              spot.forEach(([x, y]) => {
+                alpha(0.5, () => ellipse(x, y, 100, 98, '#EFEBDD'));
+                alpha(wet * 0.9, () => ellipse(x, y, 30 + 78 * wet, 28 + 76 * wet, '#A9D8EC'));
+              });
+              alpha(press * (1 - seg(t, 4.7, 5)), () => {
+                for (const s of [-1, 1]) at(540 + s * 190, 1100 + Math.sin(t * 5) * 8, s * 0.16, 1, () => {
+                  for (let k = 0; k < 4; k++) rect(-80 + k * 42, -170 + Math.abs(k - 1.5) * 20, 36, 170, 18, '#E8B48C');
+                  rect(-84, -50, 172, 150, 50, '#F0C29C');
+                  at(s * -90, 10, s * 0.7, 1, () => rect(-18, -90, 38, 130, 19, '#E8B48C'));
+                  rect(-66, 80, 136, 260, 30, '#F0C29C');
+                });
+              });
+            }));
+            for (let i = 0; i < 8; i++) alpha(seg(t, 5.6, 6.1), () => P.dropShape(spot[i][0] + 92, spot[i][1] + 88, 0.9, '#6FB9DA'));
+          },
+        },
+        {
+          title: 'قارچ‌ها رو تو همون تابه تفت بده',
+          text: '{mushroom} قارچ، تا آبش بره؛ هالوپینو و ذرت رو هم آبکش کن',
           duration: 6,
           table: false,
           draw(t) {
-            peel();
-            const p = seg(t, 0.5, 3.4), u = p, a = u * PI * 2 * 4.6, r = 430 * 0.8 * Math.min(1, u * 1.13);
-            pizza(540, 1085, 430, { sauce: p, garlic: seg(t, 3.5, 4.8) });
-            alpha(seg(t, 0.1, 0.5) * (1 - seg(t, 3.4, 3.7)), () => at(540 + Math.cos(a) * r, 1085 + Math.sin(a) * r, 0.75, 1, () => {
+            const X = 500, Y = 1120, p = smooth(seg(t, 1.6, 5)), s = lerp(1.28, 0.98, p);
+            pan(X, Y, 400);
+            // brown meat juices first, then the water from the mushrooms, which boils away
+            ellipse(X, Y, 250, 230, '#4A2C1C90');
+            alpha(smooth(seg(t, 1, 2.2)) * (1 - smooth(seg(t, 3, 4.8))) * 0.55, () => ellipse(X, Y, 330, 322, '#D8BE93'));
+            for (let i = 0; i < 17; i++) {
+              const q = easeIn(seg(t, 0.15 + i * 0.05, 0.5 + i * 0.05));
+              if (!q) continue;
+              const a = i * 2.4 + 0.4, d = 285 * Math.sqrt((i + 0.4) / 17), toss = Math.sin(t * 2.6 + i * 2) * 10 * seg(t, 1.2, 1.6);
+              P.mushroom(X + Math.cos(a) * d + toss, Y + Math.sin(a) * d - (1 - q) * 260, s, rand(i) * 6 + toss * 0.02, p);
+            }
+            for (let i = 0; i < 5; i++) {
+              const q = [];
+              for (let y = 900; y > 690; y -= 8) q.push([300 + i * 100 + Math.sin(y * 0.04 + t * 4 + i) * 18, y]);
+              alpha(0.4 * seg(t, 1.2, 1.8) * (1 - 0.7 * p), () => line(q, 15, '#fff'));
+            }
+          },
+        },
+        {
+          title: 'سس رو بمال، تنها بپز',
+          text: '{hollandaise} Hollandaise با سیر له‌شده؛ فر ۲۳۰ درجه، ۵ دقیقه',
+          duration: 7,
+          timer: 5,
+          table: false,
+          draw(t) {
+            const u = seg(t, 0.4, 2.8), a = u * PI * 2 * 4.6, r = 430 * 0.8 * Math.min(1, u * 1.13), g = smooth(seg(t, 4.3, 5.2));
+            alpha(1 - g, peel);
+            alpha(g, () => rack(t, g));
+            pizza(540, 1085, 430, { sauce: u, garlic: seg(t, 2.7, 3.9), brown: 0.35 * smooth(seg(t, 5, 7)) });
+            alpha(seg(t, 0.1, 0.4) * (1 - seg(t, 2.8, 3.1)), () => at(540 + Math.cos(a) * r, 1085 + Math.sin(a) * r, 0.75, 1, () => {
               rect(-12, -330, 24, 300, 12, STEEL);
               ellipse(0, 0, 48, 64, STEEL2);
-              ellipse(0, 0, 40, 55, '#FFF4DA');
+              ellipse(0, 0, 40, 55, P.HOLL);
             }));
+            alpha(g, () => label(540, 655, '۲۳۰ درجه', 54, INK, '#FF9F6B'));
           },
         },
         {
-          title: 'گوشت زیر، قارچ و پنیر رو',
-          text: 'تا آب گوشت حفظ بشه',
-          duration: 7,
+          title: 'به این ترتیب بچین',
+          text: 'پنیر رنده‌شده زیر، ورقه‌های توپی با فاصله رو',
+          duration: 10,
           table: false,
-          continues: true,
           draw(t) {
             peel();
-            pizza(540, 1085, 430, { sauce: 1, garlic: 1, meat: seg(t, 0.3, 2), mush: seg(t, 2.2, 3.5), cheese: seg(t, 3.7, 5.6) });
-            const tag = (a, b, s, f) => alpha(seg(t, a, a + 0.25) * (b ? 1 - seg(t, b, b + 0.25) : 1), () => label(540, 655, s, 52, f, INK));
-            tag(0.4, 2, '۱. گوشت', '#FF9F6B');
-            tag(2.3, 3.5, '۲. قارچ', '#FFF7EC');
-            tag(3.8, 0, '۳. پنیر', '#FFF7EC');
+            pizza(540, 1085, 430, { garlic: 1, brown: 0.35, under: seg(t, 0.2, 1.5), meat: seg(t, 1.8, 3.2), mush: seg(t, 3.5, 4.4), veg: seg(t, 4.3, 5.8), slices: seg(t, 6.1, 7.4), cheddar: seg(t, 7.7, 8.7), drawMeat });
+            const tag = (a, b, s, f) => alpha(seg(t, a, a + 0.25) * (b ? 1 - seg(t, b, b + 0.25) : 1), () => label(540, 655, s, 50, f, INK));
+            tag(0.2, 1.6, '۱. رنده‌شده و گودا', '#FFF7EC');
+            tag(1.85, 3.2, '۲. گوشت', '#FF9F6B');
+            tag(3.45, 5.8, '۳. قارچ و سبزی', '#FFF7EC');
+            tag(6.05, 7.4, '۴. موتزارلای توپی', '#FF9F6B');
+            tag(7.65, 0, '۵. کمی چدار', '#FFF7EC');
           },
         },
         {
-          title: 'بذار تو فر داغ',
-          text: 'تا پنیر آب بشه و لبه‌هاش طلایی',
+          title: 'دوباره بذارش تو فر',
+          text: '۲۳۰ درجه، ۷ تا ۱۰ دقیقه تا پنیر طلایی بشه',
           duration: 7,
+          timer: 7,
           table: false,
           draw(t) {
-            // looking down on the oven rack, heat glowing around the crust
-            const g = seg(t, 0.2, 1.2);
-            clip(
-              () => c.roundRect(40, 590, 1000, 990, 60),
-              () => {
-                rect(40, 590, 1000, 990, 0, mix('#2A1D1D', '#6B2A14', g));
-                for (let i = 0; i < 6; i++) alpha(g * (0.1 + 0.02 * Math.sin(t * 3 + i)), () => ellipse(540, 1085, 460 + i * 34, 460 + i * 34, '#FF8A2E'));
-                for (let i = 0; i < 14; i++) rect(40, 612 + i * 74, 1000, 9, 4, '#A9A3A3');
-                rect(150, 590, 12, 990, 4, '#C5BFBE');
-                rect(918, 590, 12, 990, 4, '#C5BFBE');
-              },
-            );
-            pizza(540, 1085, 430, { sauce: 1, garlic: 1, meat: 1, mush: 1, cheese: 1, melt: smooth(seg(t, 1, 3.6)), brown: smooth(seg(t, 2.4, 6)), t });
+            rack(t, seg(t, 0.2, 1.2));
+            pizza(540, 1085, 430, { ...FULL, melt: smooth(seg(t, 1, 3.6)), brown: lerp(0.35, 1, smooth(seg(t, 2.4, 6))), t });
           },
         },
       ],
